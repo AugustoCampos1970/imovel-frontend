@@ -37,13 +37,21 @@ async function request(method, path, data, config = {}) {
   const headers = { Accept: "application/json", ...(config.headers || {}) };
   const token = getStoredToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (data !== undefined) headers["Content-Type"] = "application/json";
+  const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
+  if (data !== undefined && !isFormData) {
+    headers["Content-Type"] = "application/json";
+  }
 
   try {
     const response = await fetch(buildUrl(path, config.params), {
       method,
       headers,
-      body: data === undefined ? undefined : JSON.stringify(data),
+      body:
+        data === undefined
+          ? undefined
+          : isFormData
+            ? data
+            : JSON.stringify(data),
       signal: controller.signal,
     });
     const text = await response.text();

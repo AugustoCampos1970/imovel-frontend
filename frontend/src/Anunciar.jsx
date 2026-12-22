@@ -2,8 +2,8 @@
  * Módulo de Anúncio e Cadastro de Imóveis
  * @author F. Silva <fsilvasmbg@gmail.com>
  */
-import React, { useState } from "react";
-import axios from "axios";
+import React, { useEffect, useState } from "react";
+import api, { getApiErrorMessage } from "./api.js";
 import {
   Building2,
   ArrowLeft,
@@ -23,11 +23,6 @@ function SubmitSkeleton() {
     </span>
   );
 }
-
-const rawApi = import.meta.env.VITE_API_URL || "https://imovel-backend1-p6fo.onrender.com";
-const API_URL = rawApi.replace(/\/+$/, "").endsWith("/api")
-  ? rawApi.replace(/\/+$/, "")
-  : `${rawApi.replace(/\/+$/, "")}/api`;
 
 const PROPERTY_TYPES = [
   { value: "Casa", label: "Casa" },
@@ -98,6 +93,25 @@ function Anunciar({ onBack, onCreated }) {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [validationErrors, setValidationErrors] = useState({});
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    setImageFile(file);
+    setImagePreview(file ? URL.createObjectURL(file) : null);
+  };
+
+  const clearFile = () => {
+    setImageFile(null);
+    setImagePreview(null);
+  };
 
   const validateForm = () => {
     const errors = {};
@@ -145,23 +159,37 @@ function Anunciar({ onBack, onCreated }) {
     setLoading(true);
 
     try {
+      let imageUrl = form.image_url.trim();
+
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append("file", imageFile);
+        const uploadResponse = await api.post("/uploads/image", formData, {
+          timeout: 120000,
+        });
+        imageUrl = uploadResponse.data.url;
+      }
+
       const payload = {
         ...form,
         price: parseFloat(form.price),
         bedrooms: parseInt(form.bedrooms, 10) || 0,
         bathrooms: parseInt(form.bathrooms, 10) || 0,
         area_sqm: parseInt(form.area_sqm, 10) || 0,
-        image_url: form.image_url || DEFAULT_IMAGE,
+        image_url: imageUrl || DEFAULT_IMAGE,
       };
 
-      await axios.post(`${API_URL}/properties`, payload);
+      await api.post("/properties", payload);
       setSuccess("Imóvel cadastrado com sucesso!");
       onCreated();
       setTimeout(onBack, 1500);
     } catch (err) {
       console.error("Erro ao cadastrar imóvel:", err);
       setError(
-        "Não foi possível cadastrar o imóvel. Verifique se o backend está rodando e tente novamente."
+        getApiErrorMessage(
+          err,
+          "Não foi possível cadastrar o imóvel. Verifique se você está logado e tente novamente."
+        )
       );
     } finally {
       setLoading(false);
@@ -389,7 +417,32 @@ function Anunciar({ onBack, onCreated }) {
             Imagem e destaque
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-            <Field label="URL da imagem">
+            <Field label="Foto do imóvel (envie um arquivo)">
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={handleFileChange}
+                className="w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              />
+              {imagePreview && (
+                <div className="mt-3 relative w-full h-40 rounded-lg overflow-hidden border border-gray-200">
+                  <img
+                    src={imagePreview}
+                    alt="Pré-visualização da foto"
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={clearFile}
+                    className="absolute top-2 right-2 bg-white/90 text-gray-700 text-xs font-medium px-2 py-1 rounded-md hover:bg-white"
+                  >
+                    Remover
+                  </button>
+                </div>
+              )}
+            </Field>
+
+            <Field label="Ou informe a URL da imagem">
               <div className="relative">
                 <ImageIcon className="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input

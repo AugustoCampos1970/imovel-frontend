@@ -9,6 +9,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import api, { getApiErrorMessage } from "./api.js";
 import Anunciar from "./Anunciar.jsx";
 import Auth from "./Auth.jsx";
+import ManageProperties from "./ManageProperties.jsx";
 import Pagination from "./components/Pagination.jsx";
 import LoadingOverlay from "./components/LoadingOverlay.jsx";
 import {
@@ -51,7 +52,7 @@ const API_URL = rawApi.replace(/\/+$/, "").endsWith("/api")
 // ============================================================================
 // Componente: Header / Navbar
 // ============================================================================
-function Header({ onAnunciar, onAuth, user, onLogout, onShowFavorites, favoritesCount, view }) {
+function Header({ onAnunciar, onAuth, onManage, user, onLogout, onShowFavorites, favoritesCount, view }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleLogout = () => {
@@ -64,6 +65,11 @@ function Header({ onAnunciar, onAuth, user, onLogout, onShowFavorites, favorites
   const handleFavoritesClick = () => {
     setMenuOpen(false);
     if (onShowFavorites) onShowFavorites();
+  };
+
+  const handleManageClick = () => {
+    setMenuOpen(false);
+    if (onManage) onManage();
   };
 
   return (
@@ -104,6 +110,17 @@ function Header({ onAnunciar, onAuth, user, onLogout, onShowFavorites, favorites
             </button>
             {user ? (
               <>
+                <button
+                  onClick={handleManageClick}
+                  className={`flex items-center gap-2 px-4 py-2 transition-colors rounded-lg hover:bg-blue-50 ${
+                    view === "manage"
+                      ? "text-blue-600 bg-blue-50"
+                      : "text-gray-700 hover:text-blue-600"
+                  }`}
+                >
+                  <Building2 className="w-5 h-5" />
+                  Meus anúncios
+                </button>
                 <div
                   className="relative group flex items-center gap-2 px-4 py-2 text-gray-700"
                   title={user.name}
@@ -180,6 +197,17 @@ function Header({ onAnunciar, onAuth, user, onLogout, onShowFavorites, favorites
             </button>
             {user ? (
               <>
+                <button
+                  onClick={handleManageClick}
+                  className={`flex items-center gap-2 w-full px-4 py-2 rounded-lg ${
+                    view === "manage"
+                      ? "text-blue-600 bg-blue-50"
+                      : "text-gray-700 hover:bg-blue-50"
+                  }`}
+                >
+                  <Building2 className="w-5 h-5" />
+                  <span>Meus anúncios</span>
+                </button>
                 <div
                   className="flex items-center gap-2 w-full px-4 py-2 text-gray-700"
                   title={user.name}
@@ -820,6 +848,16 @@ function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setUser(null);
+      localStorage.removeItem("imovefacil_user");
+      setView("auth");
+    };
+    window.addEventListener("imovefacil:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("imovefacil:unauthorized", onUnauthorized);
+  }, []);
+
   // Função para buscar imóveis da API
   const fetchProperties = useCallback(async (searchFilters = {}, currentOffset = 0, currentLimit = 9) => {
     setLoading(true);
@@ -925,6 +963,16 @@ function App() {
     setView("favorites");
   };
 
+  // Exige sessão ativa antes de abrir o formulário de anúncio
+  const handleAnunciar = () => {
+    setView(user ? "anunciar" : "auth");
+  };
+
+  // Abre a gestão de anúncios (editar/excluir)
+  const handleManage = () => {
+    if (user) setView("manage");
+  };
+
   // Aplica a ordenação atual sobre a lista de imóveis
   const sortProperties = useCallback((list) => {
     const arr = [...list];
@@ -959,6 +1007,8 @@ function App() {
           onBack={() => setView("home")}
           onCreated={() => fetchProperties({ purpose })}
         />
+      ) : view === "manage" ? (
+        <ManageProperties onBack={() => setView("home")} />
       ) : view === "auth" ? (
         <Auth
           onBack={() => setView("home")}
@@ -970,8 +1020,9 @@ function App() {
       ) : (
         <>
           <Header
-            onAnunciar={() => setView("anunciar")}
+            onAnunciar={handleAnunciar}
             onAuth={() => setView("auth")}
+            onManage={handleManage}
             user={user}
             onLogout={() => {
               setUser(null);
