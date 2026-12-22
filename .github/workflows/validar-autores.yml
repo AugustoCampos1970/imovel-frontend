@@ -76,10 +76,18 @@ jobs:
             subject=$(git log -1 --format='%s' "$commit")
             author_email=$(git log -1 --format='%ae' "$commit")
             author_name=$(git log -1 --format='%an' "$commit")
-            if is_authorized "$author_email"; then
-              echo "  [OK]         ${commit:0:7} - ${author_name} <${author_email}>"
+            committer_email=$(git log -1 --format='%ce' "$commit")
+            committer_email_lc=$(printf '%s' "$committer_email" | tr '[:upper:]' '[:lower:]')
+            author_ok=0
+            committer_ok=0
+            is_authorized "$author_email" && author_ok=1
+            if is_authorized "$committer_email" || [ "$committer_email_lc" = "noreply@github.com" ]; then
+              committer_ok=1
+            fi
+            if [ "$author_ok" -eq 1 ] && [ "$committer_ok" -eq 1 ]; then
+              echo "  [OK]         ${commit:0:7} - ${author_name} <${author_email}> (committer: ${committer_email})"
             else
-              echo "  [REJEITADO]  ${commit:0:7} - ${author_name} <${author_email}> — \"${subject}\""
+              echo "  [REJEITADO]  ${commit:0:7} - autor: ${author_name} <${author_email}> | committer: <${committer_email}> — \"${subject}\""
               FAILURES=$((FAILURES + 1))
             fi
           done
