@@ -2,7 +2,6 @@ name: validar-autores
 
 # Pipeline de CI/CD que valida se todos os commits enviados (push/PR)
 # foram feitos exclusivamente pelos e-mails de colaboradores autorizados.
-# Qualquer commit com outro e-mail (ex.: peixeweb@gmail.com) rejeita o run.
 
 on:
   push:
