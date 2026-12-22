@@ -40,6 +40,11 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
+      - name: Preparar SPA no GitHub Pages (404.html e .nojekyll)
+        run: |
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+
       - name: Deploy para GitHub Pages (branch gh-pages)
         uses: peaceiris/actions-gh-pages@v4
         with:

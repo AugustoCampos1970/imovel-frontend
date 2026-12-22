@@ -812,6 +812,7 @@ function App() {
   const [offset, setOffset] = useState(0);
   const [limit, setLimit] = useState(9);
   const [total, setTotal] = useState(0);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 400);

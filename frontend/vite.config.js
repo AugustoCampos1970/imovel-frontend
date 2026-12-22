@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
-  base: "/imovel-frontend/",
+  base: process.env.VERCEL ? "/" : "/imovel-frontend/",
   server: {
     port: 5173,
     host: true,
