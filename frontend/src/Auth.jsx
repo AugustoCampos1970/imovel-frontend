@@ -19,7 +19,18 @@ import {
 const inputClass =
   "w-full border border-gray-300 rounded-lg px-3 py-2.5 pl-10 focus:outline-none focus:ring-2 focus:ring-blue-500";
 
-function AuthField({ icon: Icon, type = "text", name, value, onChange, placeholder, required = true }) {
+const EMPTY_FORM = { name: "", email: "", password: "", confirm: "" };
+
+function AuthField({
+  icon: Icon,
+  type = "text",
+  name,
+  value,
+  onChange,
+  placeholder,
+  required = true,
+  autoComplete = "off",
+}) {
   return (
     <div className="relative">
       <Icon className="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -30,6 +41,7 @@ function AuthField({ icon: Icon, type = "text", name, value, onChange, placehold
         onChange={onChange}
         placeholder={placeholder}
         required={required}
+        autoComplete={autoComplete}
         className={inputClass}
       />
     </div>
@@ -38,16 +50,19 @@ function AuthField({ icon: Icon, type = "text", name, value, onChange, placehold
 
 function Auth({ onBack, onAuth, initialMode = "login" }) {
   const [mode, setMode] = useState(initialMode);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-    confirm: "",
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setForm(EMPTY_FORM);
+    setShowPassword(false);
+    setError(null);
+    setSuccess(null);
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -72,6 +87,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
           email: form.email,
           password: form.password,
         });
+        setForm(EMPTY_FORM);
         setSuccess("Conta criada com sucesso!");
         onAuth(response.data);
         setTimeout(onBack, 1200);
@@ -80,6 +96,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
           email: form.email,
           password: form.password,
         });
+        setForm(EMPTY_FORM);
         setSuccess("Login realizado com sucesso!");
         onAuth(response.data);
         setTimeout(onBack, 1200);
@@ -130,11 +147,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
           {/* Tabs */}
           <div className="flex gap-2 mb-6">
             <button
-              onClick={() => {
-                setMode("login");
-                setError(null);
-                setSuccess(null);
-              }}
+              onClick={() => switchMode("login")}
               className={`flex-1 px-6 py-2.5 rounded-lg font-medium transition-colors ${
                 mode === "login"
                   ? "bg-blue-600 text-white"
@@ -144,11 +157,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
               Entrar
             </button>
             <button
-              onClick={() => {
-                setMode("register");
-                setError(null);
-                setSuccess(null);
-              }}
+              onClick={() => switchMode("register")}
               className={`flex-1 px-6 py-2.5 rounded-lg font-medium transition-colors ${
                 mode === "register"
                   ? "bg-blue-600 text-white"
@@ -160,7 +169,9 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
           </div>
 
           <form
+            key={mode}
             onSubmit={handleSubmit}
+            autoComplete="off"
             className="bg-white rounded-2xl shadow-xl p-6 sm:p-8"
           >
             {error && (
@@ -184,6 +195,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
                   value={form.name}
                   onChange={handleChange}
                   placeholder="Nome completo"
+                  autoComplete="off"
                 />
               )}
 
@@ -194,6 +206,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
                 value={form.email}
                 onChange={handleChange}
                 placeholder="E-mail"
+                autoComplete="off"
               />
 
               <div className="relative">
@@ -205,6 +218,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
                   onChange={handleChange}
                   placeholder="Senha"
                   required
+                  autoComplete="new-password"
                   className={inputClass}
                 />
                 <button
@@ -228,6 +242,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
                   value={form.confirm}
                   onChange={handleChange}
                   placeholder="Confirmar senha"
+                  autoComplete="new-password"
                 />
               )}
             </div>
@@ -255,11 +270,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
                   Ainda não tem conta?{" "}
                   <button
                     type="button"
-                    onClick={() => {
-                      setMode("register");
-                      setError(null);
-                      setSuccess(null);
-                    }}
+                    onClick={() => switchMode("register")}
                     className="text-blue-600 hover:text-blue-700 font-medium"
                   >
                     Cadastre-se
@@ -270,11 +281,7 @@ function Auth({ onBack, onAuth, initialMode = "login" }) {
                   Já tem conta?{" "}
                   <button
                     type="button"
-                    onClick={() => {
-                      setMode("login");
-                      setError(null);
-                      setSuccess(null);
-                    }}
+                    onClick={() => switchMode("login")}
                     className="text-blue-600 hover:text-blue-700 font-medium"
                   >
                     Entrar
