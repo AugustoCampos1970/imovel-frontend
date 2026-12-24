@@ -3,7 +3,7 @@
  * @author Mara Rakel <mara.rakel2016@outlook.com>
  */
 import React, { useState } from "react";
-import axios from "axios";
+import api, { getApiErrorMessage } from "./api.js";
 import {
   Building2,
   ArrowLeft,
@@ -15,11 +15,6 @@ import {
   EyeOff,
   CheckCircle2,
 } from "lucide-react";
-
-const rawApi = import.meta.env.VITE_API_URL || "https://imovel-backend1-p6fo.onrender.com";
-const API_URL = rawApi.replace(/\/+$/, "").endsWith("/api")
-  ? rawApi.replace(/\/+$/, "")
-  : `${rawApi.replace(/\/+$/, "")}/api`;
 
 const inputClass =
   "w-full border border-gray-300 rounded-lg px-3 py-2.5 pl-10 focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -72,7 +67,7 @@ function Auth({ onBack, onAuth }) {
     setLoading(true);
     try {
       if (mode === "register") {
-        const response = await axios.post(`${API_URL}/auth/register`, {
+        const response = await api.post("/auth/register", {
           name: form.name,
           email: form.email,
           password: form.password,
@@ -81,7 +76,7 @@ function Auth({ onBack, onAuth }) {
         onAuth(response.data);
         setTimeout(onBack, 1200);
       } else {
-        const response = await axios.post(`${API_URL}/auth/login`, {
+        const response = await api.post("/auth/login", {
           email: form.email,
           password: form.password,
         });
@@ -92,8 +87,10 @@ function Auth({ onBack, onAuth }) {
     } catch (err) {
       console.error("Erro na autenticação:", err);
       setError(
-        err.response?.data?.detail ||
+        getApiErrorMessage(
+          err,
           "Não foi possível concluir a operação. Verifique se o backend está rodando."
+        )
       );
     } finally {
       setLoading(false);

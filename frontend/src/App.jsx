@@ -697,13 +697,23 @@ function PropertyDetailsModal({ property, onClose, onToggleFavorite }) {
 
           {/* Ações */}
           <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-100">
-            <button className="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
+            <a
+              href="https://wa.me/5586999524869"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+            >
               <Phone className="w-5 h-5" />
               Entrar em contato
-            </button>
-            <button className="px-6 py-3 rounded-lg font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors">
+            </a>
+            <a
+              href="https://wa.me/5586999524869"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-6 py-3 rounded-lg font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors text-center"
+            >
               Agendar visita
-            </button>
+            </a>
           </div>
         </div>
       </div>
@@ -795,7 +805,14 @@ function Footer() {
             <ul className="space-y-2 text-sm">
               <li className="flex items-center gap-2">
                 <Phone className="w-4 h-4" />
-                (11) 4000-0000
+                <a
+                  href="https://wa.me/5586999524869"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  (86) 99952-4869
+                </a>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="w-4 h-4" />
