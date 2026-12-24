@@ -264,12 +264,24 @@ function Header({ onAnunciar, onAuth, onManage, user, onLogout, onShowFavorites,
 // ============================================================================
 // Componente: Hero Section
 // ============================================================================
-function Hero() {
+function Hero({ statsData }) {
   const stats = [
-    { value: "5.000+", label: "Imóveis Disponíveis" },
-    { value: "2.500+", label: "Imóveis Vendidos" },
-    { value: "10.000+", label: "Clientes Satisfeitos" },
-    { value: "15", label: "Anos de Experiência" },
+    {
+      value: statsData ? statsData.available_properties : "—",
+      label: "Imóveis Disponíveis",
+    },
+    {
+      value: statsData ? statsData.sold_properties : "—",
+      label: "Imóveis Vendidos",
+    },
+    {
+      value: statsData ? statsData.happy_clients : "—",
+      label: "Clientes Satisfeitos",
+    },
+    {
+      value: statsData ? statsData.years_experience : "—",
+      label: "Anos de Experiência",
+    },
   ];
 
   return (
@@ -985,6 +997,7 @@ function Footer() {
 function App() {
   const [properties, setProperties] = useState([]);
   const [featuredProperties, setFeaturedProperties] = useState([]);
+  const [statsData, setStatsData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [purpose, setPurpose] = useState("comprar");
@@ -1029,6 +1042,7 @@ function App() {
       const params = {
         limit: currentLimit,
         offset: currentOffset,
+        with_meta: true,
       };
 
       if (searchFilters.property_type && searchFilters.property_type !== "todos") {
@@ -1071,6 +1085,16 @@ function App() {
     }
   }, []);
 
+  // Função para buscar as estatísticas dinâmicas do painel
+  const fetchStats = useCallback(async () => {
+    try {
+      const response = await api.get("/stats");
+      setStatsData(response.data);
+    } catch (err) {
+      console.error("Erro ao buscar estatísticas:", err);
+    }
+  }, []);
+
   // Função para buscar os imóveis em destaque da vitrine
   const fetchFeatured = useCallback(async () => {
     try {
@@ -1094,10 +1118,11 @@ function App() {
     fetchProperties({ ...filters, purpose }, offset, limit);
   }, [fetchProperties, purpose, offset, limit, filters]);
 
-  // Carrega a vitrine de destaques ao montar o componente
+  // Carrega a vitrine de destaques e as estatísticas ao montar o componente
   useEffect(() => {
     fetchFeatured();
-  }, [fetchFeatured]);
+    fetchStats();
+  }, [fetchFeatured, fetchStats]);
 
   // Função para alternar favorito
   const handleToggleFavorite = async (property) => {
@@ -1198,10 +1223,12 @@ function App() {
           onBack={() => {
             setView("home");
             fetchFeatured();
+            fetchStats();
           }}
           onCreated={() => {
-            fetchProperties({ purpose });
+            fetchProperties({ ...filters, purpose }, offset, limit);
             fetchFeatured();
+            fetchStats();
           }}
         />
       ) : view === "manage" ? (
@@ -1210,6 +1237,7 @@ function App() {
             setView("home");
             fetchProperties({ ...filters, purpose }, offset, limit);
             fetchFeatured();
+            fetchStats();
           }}
         />
       ) : view === "auth" ? (
@@ -1239,7 +1267,7 @@ function App() {
             favoritesCount={favoritesCount}
             view={view}
           />
-          {view === "home" && <Hero />}
+          {view === "home" && <Hero statsData={statsData} />}
           {view === "home" && (
             <SearchFilters
               onSearchChange={handleSearch}
@@ -1302,7 +1330,7 @@ function App() {
                           ? "favorito"
                           : "favoritos"
                       }`
-                    : `${displayedProperties.length} imóveis encontrados`}
+                    : `${total} ${total === 1 ? "imóvel encontrado" : "imóveis encontrados"}`}
               </h2>
             </div>
 
