@@ -30,6 +30,7 @@ import {
   Menu,
   X,
   ChevronLeft,
+  ChevronRight,
   Calendar,
   DollarSign,
   CircleDot,
@@ -478,6 +479,145 @@ function SearchFilters({ onSearchChange, purpose, setPurpose, sortBy, setSortBy,
 }
 
 // ============================================================================
+// Componente: Vitrine de Imóveis em Destaque (slide quando há mais de um)
+// ============================================================================
+function FeaturedShowcase({ properties, onViewDetails }) {
+  const [index, setIndex] = useState(0);
+  const total = properties.length;
+
+  useEffect(() => {
+    if (total > 0 && index >= total) setIndex(0);
+  }, [total, index]);
+
+  useEffect(() => {
+    if (total <= 1) return undefined;
+    const timer = setInterval(() => {
+      setIndex((prev) => (prev + 1) % total);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [total]);
+
+  if (total === 0) return null;
+
+  const formatPrice = (price) =>
+    new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+      maximumFractionDigits: 0,
+    }).format(price);
+
+  const goPrev = () => setIndex((prev) => (prev - 1 + total) % total);
+  const goNext = () => setIndex((prev) => (prev + 1) % total);
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">
+            Imóveis em Destaque
+          </h2>
+          <p className="text-gray-500 text-sm mt-1">
+            Os anúncios que estão na vitrine
+          </p>
+        </div>
+        {total > 1 && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label="Imóvel anterior"
+              className="p-2 rounded-full border border-gray-300 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label="Próximo imóvel"
+              className="p-2 rounded-full border border-gray-300 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="relative h-[28rem] sm:h-[24rem] rounded-2xl overflow-hidden shadow-xl bg-gray-900">
+        {properties.map((property, i) => (
+          <div
+            key={property.id}
+            className={`absolute inset-0 transition-opacity duration-700 ${
+              i === index ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
+            }`}
+          >
+            <img
+              src={property.image_url}
+              alt={property.title}
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+            <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-10 pb-12">
+              <div className="flex flex-wrap gap-2 mb-3">
+                <span className="bg-blue-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
+                  Destaque
+                </span>
+                <span className="bg-white/90 text-gray-800 text-xs font-semibold px-3 py-1 rounded-full">
+                  {property.property_type}
+                </span>
+              </div>
+              <h3 className="text-white text-2xl sm:text-4xl font-bold mb-2 max-w-2xl">
+                {property.title}
+              </h3>
+              <p className="text-gray-200 flex items-center gap-1 mb-4">
+                <MapPin className="w-4 h-4" />
+                {property.location}
+              </p>
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+                <span className="text-2xl sm:text-3xl font-bold text-white">
+                  {formatPrice(property.price)}
+                </span>
+                <span className="text-gray-200 text-sm flex items-center gap-1">
+                  <BedDouble className="w-4 h-4" /> {property.bedrooms} quartos
+                </span>
+                <span className="text-gray-200 text-sm flex items-center gap-1">
+                  <Bath className="w-4 h-4" /> {property.bathrooms} banheiros
+                </span>
+                <span className="text-gray-200 text-sm flex items-center gap-1">
+                  <Ruler className="w-4 h-4" /> {property.area_sqm} m²
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onViewDetails(property)}
+                  className="ml-auto bg-white text-blue-700 px-5 py-2.5 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
+                >
+                  Ver detalhes
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {total > 1 && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+            {properties.map((property, i) => (
+              <button
+                key={property.id}
+                type="button"
+                onClick={() => setIndex(i)}
+                aria-label={`Ir para o imóvel ${i + 1}`}
+                className={`h-2 rounded-full transition-all ${
+                  i === index ? "w-6 bg-white" : "w-2 bg-white/50 hover:bg-white/80"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ============================================================================
 // Componente: Card de Imóvel
 // ============================================================================
 function PropertyCard({ property, onToggleFavorite, onViewDetails }) {
@@ -724,7 +864,7 @@ function PropertyDetailsModal({ property, onClose, onToggleFavorite }) {
 // ============================================================================
 // Componente: CTA Secundário
 // ============================================================================
-function CtaBanner() {
+function CtaBanner({ onAnunciar }) {
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <div className="bg-gradient-to-r from-blue-700 to-blue-500 rounded-2xl p-10 text-center text-white">
@@ -734,7 +874,11 @@ function CtaBanner() {
         <p className="text-blue-100 mb-6">
           Anuncie gratuitamente e alcance milhares de compradores e inquilinos
         </p>
-        <button className="bg-white text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+        <button
+          type="button"
+          onClick={onAnunciar}
+          className="bg-white text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
+        >
           Anunciar gratuitamente
         </button>
       </div>
@@ -840,11 +984,13 @@ function Footer() {
 // ============================================================================
 function App() {
   const [properties, setProperties] = useState([]);
+  const [featuredProperties, setFeaturedProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [purpose, setPurpose] = useState("comprar");
   const [filters, setFilters] = useState({});
   const [view, setView] = useState("home");
+  const [authMode, setAuthMode] = useState("login");
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [sortBy, setSortBy] = useState("recent");
   const [user, setUser] = useState(() => {
@@ -925,10 +1071,33 @@ function App() {
     }
   }, []);
 
+  // Função para buscar os imóveis em destaque da vitrine
+  const fetchFeatured = useCallback(async () => {
+    try {
+      const response = await api.get("/properties", {
+        params: { featured: true, limit: 20 },
+      });
+      if (response.data && Array.isArray(response.data.items)) {
+        setFeaturedProperties(response.data.items);
+      } else if (Array.isArray(response.data)) {
+        setFeaturedProperties(response.data);
+      } else {
+        setFeaturedProperties([]);
+      }
+    } catch (err) {
+      console.error("Erro ao buscar imóveis em destaque:", err);
+    }
+  }, []);
+
   // Carrega os imóveis ao montar o componente ou mudar purpose/offset
   useEffect(() => {
     fetchProperties({ ...filters, purpose }, offset, limit);
   }, [fetchProperties, purpose, offset, limit, filters]);
+
+  // Carrega a vitrine de destaques ao montar o componente
+  useEffect(() => {
+    fetchFeatured();
+  }, [fetchFeatured]);
 
   // Função para alternar favorito
   const handleToggleFavorite = async (property) => {
@@ -982,7 +1151,12 @@ function App() {
 
   // Exige sessão ativa antes de abrir o formulário de anúncio
   const handleAnunciar = () => {
-    setView(user ? "anunciar" : "auth");
+    if (user) {
+      setView("anunciar");
+    } else {
+      setAuthMode("register");
+      setView("auth");
+    }
   };
 
   // Abre a gestão de anúncios (editar/excluir)
@@ -1021,13 +1195,26 @@ function App() {
     <div className="min-h-screen bg-gray-50">
       {view === "anunciar" ? (
         <Anunciar
-          onBack={() => setView("home")}
-          onCreated={() => fetchProperties({ purpose })}
+          onBack={() => {
+            setView("home");
+            fetchFeatured();
+          }}
+          onCreated={() => {
+            fetchProperties({ purpose });
+            fetchFeatured();
+          }}
         />
       ) : view === "manage" ? (
-        <ManageProperties onBack={() => setView("home")} />
+        <ManageProperties
+          onBack={() => {
+            setView("home");
+            fetchProperties({ ...filters, purpose }, offset, limit);
+            fetchFeatured();
+          }}
+        />
       ) : view === "auth" ? (
         <Auth
+          initialMode={authMode}
           onBack={() => setView("home")}
           onAuth={(userData) => {
             setUser(userData);
@@ -1038,7 +1225,10 @@ function App() {
         <>
           <Header
             onAnunciar={handleAnunciar}
-            onAuth={() => setView("auth")}
+            onAuth={() => {
+              setAuthMode("login");
+              setView("auth");
+            }}
             onManage={handleManage}
             user={user}
             onLogout={() => {
@@ -1057,6 +1247,12 @@ function App() {
               setPurpose={setPurpose}
               sortBy={sortBy}
               setSortBy={setSortBy}
+            />
+          )}
+          {view === "home" && (
+            <FeaturedShowcase
+              properties={featuredProperties}
+              onViewDetails={setSelectedProperty}
             />
           )}
           {view === "favorites" && (
@@ -1180,7 +1376,7 @@ function App() {
             )}
           </section>
 
-          {view === "home" && <CtaBanner />}
+          {view === "home" && <CtaBanner onAnunciar={handleAnunciar} />}
           <Footer />
 
           {showScrollTop && (

@@ -36,8 +36,8 @@ function AuthField({ icon: Icon, type = "text", name, value, onChange, placehold
   );
 }
 
-function Auth({ onBack, onAuth }) {
-  const [mode, setMode] = useState("login");
+function Auth({ onBack, onAuth, initialMode = "login" }) {
+  const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({
     name: "",
     email: "",
